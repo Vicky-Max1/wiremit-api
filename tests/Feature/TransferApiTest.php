@@ -137,4 +137,28 @@ class TransferApiTest extends TestCase
         $this->getJson('/transfers/999999')
             ->assertNotFound();
     }
+
+    public function test_transfer_creation_converts_dollars_to_cents_before_calculating_the_fee(): void
+    {
+        $customer = Customer::factory()->create();
+        $recipient = Recipient::factory()->for($customer)->create();
+
+        $this->postJson('/transfers', [
+            'customerId' => $customer->id,
+            'recipientId' => $recipient->id,
+            'amount' => '67.50',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.amount', '67.50')
+            ->assertJsonPath('data.fee', '2.03')
+            ->assertJsonPath('data.total', '69.53');
+
+        $this->assertDatabaseHas('transfers', [
+            'customer_id' => $customer->id,
+            'recipient_id' => $recipient->id,
+            'amount' => '67.50',
+            'fee' => '2.03',
+            'total' => '69.53',
+        ]);
+    }
 }

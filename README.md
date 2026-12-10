@@ -88,4 +88,7 @@ Tests use in-memory SQLite. GitHub Actions runs them on pushes and pull requests
 
 ## Next improvements
 
-With more time, I would add authentication and authorization, pagination, idempotency for transfer creation, stronger handling of concurrent cancellation requests, and payment provider integration.
+1. **Authentication and authorization:** Identify the caller and ensure they can only create, view, list, or cancel transfers belonging to their account. The practical API currently accepts customer IDs directly and has no authentication.
+2. **Payment provider integration:** Submit transfers to a provider and update statuses from verified provider responses or webhooks. This implementation records transfer requests but does not move money.
+3. **Idempotency and concurrency handling:** Prevent a retried create request from producing duplicate transfers, and safely handle cancellation requests that arrive at the same time as payment updates.
+4. **Pagination and monitoring:** Paginate customer transfer history as records grow, and add structured logs and monitoring to help diagnose failures.
