@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Models\Customer;
 use App\Models\Recipient;
 use App\Models\Transfer;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -15,8 +14,6 @@ class TransferFactory extends Factory
     public function definition(): array
     {
         return [
-            'customer_id' => Customer::factory(),
-            'recipient_id' => Recipient::factory(),
             'amount' => '50.00',
             'fee' => '2.00',
             'total' => '52.00',
