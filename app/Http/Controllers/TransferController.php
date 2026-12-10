@@ -9,14 +9,15 @@ use App\Models\Transfer;
 use App\Services\TransferFeeCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class TransferController extends Controller
 {
-    public function store(Request $request, TransferFeeCalculator $feeCalculator): TransferResource|JsonResponse
-    {
+    public function store(
+        Request $request,
+        TransferFeeCalculator $feeCalculator,
+    ): TransferResource|JsonResponse {
         try {
             $validated = $request->validate([
                 'customerId' => ['required', 'integer', 'exists:customers,id'],
@@ -44,14 +45,14 @@ class TransferController extends Controller
         $amountCents = (int) round((float) $validated['amount'] * 100);
         $feeCents = $feeCalculator->calculateFeeCents($amountCents);
 
-        $transfer = DB::transaction(fn (): Transfer => Transfer::query()->create([
+        $transfer = Transfer::query()->create([
             'customer_id' => $validated['customerId'],
             'recipient_id' => $recipient->id,
             'amount' => number_format($amountCents / 100, 2, '.', ''),
             'fee' => number_format($feeCents / 100, 2, '.', ''),
             'total' => number_format(($amountCents + $feeCents) / 100, 2, '.', ''),
             'status' => 'PENDING',
-        ]));
+        ]);
 
         return (new TransferResource($transfer))
             ->response()
