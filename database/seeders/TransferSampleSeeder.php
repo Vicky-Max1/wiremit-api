@@ -17,21 +17,21 @@ class TransferSampleSeeder extends Seeder
 
         $aliceId = DB::table('customers')->insertGetId([
             'name' => 'Alice Moyo',
-            'email' => 'alice@wiremit.com',
+            'email' => 'alice@example.com',
             'created_at' => $seededAt,
             'updated_at' => $seededAt,
         ]);
 
         $brianId = DB::table('customers')->insertGetId([
             'name' => 'Brian Ncube',
-            'email' => 'brian@wiremit.com',
+            'email' => 'brian@example.com',
             'created_at' => $seededAt,
             'updated_at' => $seededAt,
         ]);
 
         DB::table('customers')->insert([
             'name' => 'Carol Dube',
-            'email' => 'carol@wiremit.com',
+            'email' => 'carol@example.com',
             'created_at' => $seededAt,
             'updated_at' => $seededAt,
         ]);

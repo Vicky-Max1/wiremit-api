@@ -1,58 +1,91 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Wiremit Transfers API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A Laravel API for creating and managing USD transfers to a customer's saved recipients. It uses PostgreSQL and charges 3% of the transfer amount, with a USD 2 minimum fee.
 
-## About Laravel
+## Stack
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.5 and Laravel 13
+- PostgreSQL 17
+- Docker Compose
+- PHPUnit
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Start with Docker
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Copy `.env.example` to `.env`, install dependencies, and generate the Laravel key:
 
-## Learning Laravel
+```powershell
+Copy-Item .env.example .env
+composer install
+php artisan key:generate
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Set `DB_PASSWORD` in `.env`, then start the app:
 
-## Contributing
+```powershell
+docker compose up --build
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Compose starts PostgreSQL, runs migrations and sample seeding, then serves the API at `http://localhost:8000`.
 
-## Code of Conduct
+Check the health endpoint:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```powershell
+Invoke-RestMethod http://localhost:8000/health
+```
 
-## Security Vulnerabilities
+Stop with `Ctrl+C` or `docker compose down`. The named PostgreSQL volume persists between restarts. Avoid `docker compose down -v` unless you intend to delete the database volume.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## API endpoints
 
-## License
+| Method | Endpoint | Behavior |
+| --- | --- | --- |
+| `GET` | `/health` | Returns `{"status":"ok"}` when the database is reachable. |
+| `POST` | `/transfers` | Creates a transfer for a customer and their saved recipient. |
+| `GET` | `/transfers/{id}` | Returns one transfer or `404`. |
+| `PATCH` | `/transfers/{id}/cancel` | Cancels a pending transfer; returns `409` if it is not pending. |
+| `GET` | `/customers/{id}/transfers` | Lists transfers newest first; optional `?status=PENDING` filter. |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Example request body:
+
+```json
+{
+  "customerId": 1,
+  "recipientId": 1,
+  "amount": "100.00"
+}
+```
+
+The API calculates the fee and total. Amounts must be between USD 10 and USD 1,000. Invalid input returns `400`.
+
+## Database files and reports
+
+`schema.sql` describes the PostgreSQL schema. `queries.sql` contains the three required reports: old pending transfers, current-month amount and fee totals by customer, and customers with no transfers.
+
+Run the reports against the Docker database from PowerShell:
+
+```powershell
+Get-Content .\queries.sql | docker compose exec -T db psql -U postgres -d wiremit_api
+```
+
+## Tests and CI
+
+Run the automated tests locally:
+
+```powershell
+php artisan test --compact
+```
+
+Tests use in-memory SQLite. GitHub Actions runs them on pushes and pull requests.
+
+## Decisions and assumptions
+
+- Fee calculations use integer cents to avoid floating-point errors; the database stores amounts to two decimal places.
+- A recipient must belong to the customer creating the transfer.
+- This practical stores and manages transfer records; it does not integrate with a payment provider.
+- Authentication was outside the requested scope.
+- The implementation focuses on backend API behavior, database design, and automated tests.
+
+## Next improvements
+
+With more time, I would add authentication and authorization, pagination, idempotency for transfer creation, stronger handling of concurrent cancellation requests, and payment provider integration.
